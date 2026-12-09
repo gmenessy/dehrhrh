@@ -43,3 +43,9 @@ Session: S01 · Datum: 2026-11-22
 Kontext: `x-hart` setzt `read_only` und Benutzer 10001; die offiziellen Images erwarten eigene Benutzer und beschreibbare Verzeichnisse.
 Entscheidung: PostgreSQL mit `PGDATA=/var/lib/postgresql/data/pgdata` (Unterverzeichnis im Volume, gehört 10001) und `tmpfs` für Socket und `/tmp`. MinIO legt in Dev seine Daten auf `tmpfs` (`uid=10001`); Buckets entstehen bei jedem `make up` neu durch `minio-init`. Geheimnisse als Dateien über Compose-Secrets, erzeugt von `make setup` in `config/schluessel/` (nicht im Git).
 Folgen: Dev-Objekte überleben `make down` nicht; Datenbankdaten schon (Volume `postgres-daten`).
+
+### ADR-105: NPI als eigenständiges Unterprojekt `npi/`
+Session: außerhalb der Sessionfolge · Datum: 2026-12-09
+Kontext: Der Auftraggeber hat die Umsetzung der NPI-Gesamtspezifikation 3.1 (Phase 1) in diesem Repository beauftragt. NPI ist ein anderes Projekt mit eigenen Regeln (lokal, llama.cpp, stdlib + httpx) und gehört nicht zur Use-Case-Plattform.
+Entscheidung: NPI liegt vollständig unter `npi/` mit eigenem `pyproject.toml`, `uv.lock`, `Makefile`, `CLAUDE.md` und eigener Dokumentation. Es ist aus dem uv-Workspace und aus ruff der Plattform ausgeschlossen und importiert nichts aus ihr. CI-Job `npi` führt dort `make check` aus.
+Folgen: Die Sessions S02–S20 der Plattform sind davon unberührt; Abhängigkeitsliste und Regeln der Plattform gelten für `npi/` nicht. Annahmen der NPI-Umsetzung stehen in `npi/docs/adr/0003-umsetzung-phase1-software.md`.

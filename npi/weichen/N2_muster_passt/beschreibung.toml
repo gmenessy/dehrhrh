@@ -1,0 +1,14 @@
+# Ausgangspunkt für `npi schmiede entwurf N2_muster_passt` (Texte aus D3).
+[weiche]
+id = "N2_muster_passt"
+typ = "score"
+frage = "Trägt die Analogie strukturell, oder ist sie nur oberflächlich ähnlich?"
+geordnet = true
+schutz_option = "oberflaechlich"
+state_felder = ["story", "muster"]
+sicherheitsweiche = false
+
+[optionen]
+oberflaechlich = "Gemeinsam sind nur Thema, Stimmung oder einzelne Wörter; die Rollen erfüllen verschiedene Funktionen."
+teilweise = "Ein bis zwei Rollen entsprechen sich in ihrer Funktion; Ziel oder Kipppunkt passen nicht."
+traegt = "Mindestens drei Rollen entsprechen sich in ihrer Funktion, darunter Kipppunkt oder knappe Ressource."
