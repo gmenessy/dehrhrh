@@ -29,6 +29,7 @@ dev = [
 package = false
 
 [tool.uv.workspace]
+exclude = ["npi"]
 members = [
     "pakete/kern",
     "dienste/runner",
@@ -49,7 +50,7 @@ dms-attrappe = { workspace = true }
 [tool.ruff]
 line-length = 120
 target-version = "py313"
-extend-exclude = ["vorhandenes", "docs", "sessions"]
+extend-exclude = ["vorhandenes", "docs", "sessions", "npi"]
 
 [tool.ruff.lint]
 select = ["S", "B", "E", "F", "I", "UP", "ASYNC", "PL"]

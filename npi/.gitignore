@@ -1,0 +1,6 @@
+# Modelldateien nie einchecken (Größe, Lizenz); Hashes stehen im Register
+modelle/gguf/
+*.part
+*.ungeprueft
+.coverage
+demo-lauf/

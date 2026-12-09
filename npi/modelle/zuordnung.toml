@@ -1,0 +1,17 @@
+# Einzige Quelle für die Modellwahl je Rolle (D4, F2.4). `npi leiter` ergänzt Weichen-Rollen.
+
+[rolle.decision]
+modell = "lev"
+grund = "Spezifikation 3.1, A2 (Standard bis zum Leiter-Bericht)"
+
+[rolle.escalation]
+modell = "clef-flash"
+grund = "Spezifikation 3.1, C1"
+
+[rolle.generation]
+modell = "gemma-4-e4b"
+grund = "Spezifikation 3.1, A2"
+
+[rolle.teacher]
+modell = "gemma-4-e4b"
+grund = "16-GB-Profil (C1); ab 24 GB gemma-4-26b-a4b"

@@ -11,6 +11,7 @@ Startpaket, mit dem Claude Code den MVP der Use-Case-Plattform in 20 Sessions um
 | `docs/entscheidungen.md` | Abweichungen während der Umsetzung (ADR-100 ff.) |
 | `sessions/S01 … S20` | je Session: Ziel, Voraussetzungen, Aufgaben, Akzeptanzkriterien |
 | `vorhandenes/taschenmesser/` | bestehender Dienst (1.4.0, 82 Tests), wird in S04 übernommen |
+| `npi/` | eigenständiges Unterprojekt NPI Phase 1 (ADR-105), siehe `npi/README.md` |
 
 ## Benutzung
 

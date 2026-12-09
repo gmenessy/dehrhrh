@@ -1,0 +1,40 @@
+# Thesen-Lauf H1 (Teil B). Modelle als `rolle:<name>` aus modelle/zuordnung.toml.
+# Nach `python -m eval.these einfrieren` sind diese Datei, der Versuchsplan, die Weichen und
+# der test-Split per Hash festgeschrieben.
+
+[these]
+version = "1.1"
+versuchsplan = "docs/these.md"
+goldset = "g-analogie"
+urteile_runde = "these-v1"
+story_modell = "rolle:generation"
+speicher_budget_gb = 11.0
+latenz_ziel_ms = 300.0
+
+# B0: heutiger Matcher, unverändert (A5 Regel 3). Pfade zeigen in die MVP-App.
+[b0]
+modell = "rolle:generation"
+prompt = "../backend/app/prompts/pattern_matcher.md"
+patterns = "../backend/app/data_seed/patterns.json"
+schwelle = 0.4
+
+[system.B1]
+weiche = "weichen/N1_muster_wahl/kandidaten/v0.toml"
+modell = "rolle:decision"
+backend = "systemone"
+
+[system.T]
+weiche = "weichen/N1_muster_wahl/weiche.toml"
+modell = "rolle:decision"
+backend = "systemone"
+
+[system.R]
+weiche = "weichen/N1_muster_wahl/weiche.toml"
+modell = "rolle:escalation"
+backend = "systemone"
+
+[system.E]
+weiche = "weichen/N1_muster_wahl/weiche.toml"
+modell = "rolle:generation"
+backend = "marken"
+optional = true

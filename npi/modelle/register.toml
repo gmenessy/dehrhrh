@@ -1,0 +1,89 @@
+# Modell-Register (D2). Größen sind Herstellerangaben aus der Spezifikation.
+# Dateinamen und sha256 werden im Spike (US-5.0) erfasst: `npi modelle hole <id> --nur-hash-ermitteln`,
+# Hash prüfen und hier eintragen. Ohne gültigen sha256 verweigert `npi modelle hole` den Download.
+
+[modell.lev]
+system = 1
+stufe = "D1"
+datei = "lev-Q8_0.gguf"
+quelle = "hf:ggml-org/lev-GGUF"
+sha256 = ""
+lizenz = "Apache-2.0"
+api = "systemone"
+groesse_gb = 4.48
+familie = "qwen"
+
+[modell.lev-q4]
+system = 1
+stufe = "D1"
+datei = "lev-Q4_K_M.gguf"
+quelle = "hf:ggml-org/lev-GGUF"
+sha256 = ""
+lizenz = "Apache-2.0"
+api = "systemone"
+groesse_gb = 3.03
+familie = "qwen"
+
+[modell.clef-flash]
+system = 1
+stufe = "D2"
+datei = "Clef-Flash-Q4_K_M.gguf"
+quelle = "hf:ggml-org/Clef-Flash-GGUF"
+sha256 = ""
+lizenz = "Apache-2.0"
+api = "systemone"
+groesse_gb = 6.73
+familie = "qwen"
+
+[modell.gemma-4-e2b]
+system = 2
+stufe = "L1"
+datei = "gemma-4-e2b-Q4_K_M.gguf"
+sha256 = ""
+lizenz = "Apache-2.0"
+api = "chat"
+groesse_gb = 3.1
+kontext = 8192
+familie = "gemma"
+
+[modell.gemma-4-e4b]
+system = 2
+stufe = "L2"
+datei = "gemma-4-e4b-Q4_K_M.gguf"
+sha256 = ""
+lizenz = "Apache-2.0"
+api = "chat"
+groesse_gb = 5.0
+kontext = 8192
+familie = "gemma"
+
+[modell.gemma-4-26b-a4b]
+system = 2
+stufe = "L3"
+datei = "gemma-4-26b-a4b-Q4_K_M.gguf"
+sha256 = ""
+lizenz = "Apache-2.0"
+api = "chat"
+groesse_gb = 15.0
+kontext = 8192
+familie = "gemma"
+
+# Hardware-Profile. budget_gb: geladene Modelle; Schätzung Dateigröße × 1,30 (C1).
+# Belegungen: gleichzeitig geladene Modelle. R (Clef-flash) läuft im Thesen-Lauf allein.
+[hardware.m4-16]
+ram_gb = 16
+budget_gb = 11.0
+models_max = 2
+belegungen = [["lev", "gemma-4-e4b"], ["clef-flash"]]
+
+[hardware.m4-24]
+ram_gb = 24
+budget_gb = 16.5
+models_max = 2
+belegungen = [["lev", "gemma-4-e4b"], ["lev", "clef-flash"]]
+
+[hardware.m4-32]
+ram_gb = 32
+budget_gb = 22.0
+models_max = 2
+belegungen = [["lev", "gemma-4-26b-a4b"], ["lev", "clef-flash"]]
