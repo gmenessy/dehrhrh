@@ -23,7 +23,9 @@ backend/npi/        CLI-Werkzeuge (stdlib + httpx), importieren nichts aus app/ 
   leiter.py         npi leiter: kleinste bestehende Stufe → modelle/zuordnung.toml
   weiche.py         weiche.toml, prompt_hash, Bewertung nach D3
   metriken.py       F1, Makro-F1, NLL, Brier, ECE, AUROC, Bias, McNemar exakt, α (MASI), κ
+  spike.py          Entwurf docs/adr/0001-modelle-m4.md aus gemessenen Werten (US-5.0)
 eval/these/         Thesen-Lauf: einfrieren, stories, lauf, auswerten (darf npi nutzen)
+werkzeuge/demo.py   Phase-1-Ablauf Ende zu Ende gegen die Attrappe (make demo)
 modelle/            register.toml, zuordnung.toml, presets.ini, faehigkeiten.json, gguf/
 weichen/<id>/       beschreibung.toml, kandidaten/, weiche.toml, marken-prompt.md, bericht.md
 gold/<set>/         manifest.toml, faelle.jsonl, labels.jsonl, split.json, versiegelt/
@@ -42,6 +44,20 @@ make check
 
 `make check` führt ruff, mypy `--strict` und pytest mit Abdeckung ≥ 85 % aus. Kein Test ruft
 ein echtes Modell; alle laufen gegen die Modell-Attrappe.
+
+### Demo ohne Modell
+
+```bash
+make demo
+```
+
+Startet die Attrappe als HTTP-Server auf 127.0.0.1 und spielt mit einem kleinen, erfundenen
+Goldset (4 Muster + `keines`, 55 Fälle) alle Schritte über die echten Befehle durch:
+Modelle prüfen mit Spike-Bericht, Goldset anlegen, blind labeln, Bereitschaft, Versiegeln,
+Schmiede, Leiter, Thesen-Lauf, blinde Urteile und Auswertung nach B6. Kurator und Lehrer sind
+Skripte; Ergebnisse liegen in `demo-lauf/` (nicht eingecheckt). Abweichungen von B3, die nur
+die Demo macht: Zweitlabel ohne 7 Tage Abstand, kleinerer Split, Freigabe ohne Durchsicht.
+Alle Zahlen stammen aus der Attrappe und sagen nichts über echte Modelle.
 
 ## Umgebungsvariablen
 
@@ -87,8 +103,13 @@ llama-server --models-preset modelle/presets.ini --models-max 2 --host 127.0.0.1
 ```
 
 ```bash
-uv run npi modelle pruefen --hardware m4-16 --pid "$(pgrep -f llama-server | head -1)"
+uv run npi modelle pruefen --hardware m4-16 --pid "$(pgrep -f llama-server | head -1)" --bericht
 ```
+
+`--bericht` schreibt den Entwurf `docs/adr/0001-modelle-m4.md`: llama.cpp-Build, Fähigkeiten,
+Latenz kalt/P50/P95, GGUF-Hashes (aus dem Register oder aus der lokalen Datei berechnet, nie
+erfunden), geplante und gemessene Speicherbelegung und offene Punkte. Ein ADR, dessen Status
+nicht mehr „Entwurf“ ist, wird nicht überschrieben.
 
 Ohne Mac mini lässt sich jeder Schritt gegen die Attrappe ausprobieren (`make attrappe`).
 
@@ -115,6 +136,12 @@ uv run npi gold zweitlabel g-analogie
 ```bash
 uv run npi gold statistik g-analogie
 ```
+
+Vor dem Versiegeln enthält die Statistik die Bereitschaft nach B3 (`bereit`, `bereitschaft`):
+Fälle gesamt, gelabelt, echte Pläne (≥ 68, davon ≥ 48 test-geeignet), synthetischer Anteil,
+`keines` gesamt (≥ 20) und test-geeignet (≥ 12), jedes Muster test-geeignet ≥ 3-mal, Anteil
+zweitgelabelt (≥ 20 %) und Krippendorff's α (≥ 0,667), je mit Ist, Soll und erfüllt. Für den
+Rückfall aus B3 (30 dev / 50 test, vor dem Einfrieren festhalten): `--dev 30 --test 50`.
 
 ```bash
 uv run npi gold split g-analogie --seed 42 --versiegeln

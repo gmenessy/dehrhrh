@@ -55,12 +55,33 @@ class Konsole:
 class SplitRegeln:
     """Regeln aus B3 und D5 (Ausgangswerte für G-Analogie)."""
 
+    dev: int = 40
     test: int = 60
     reserve: int = 0
+    min_keines_gesamt: int = 20
     min_keines_test: int = 12
     min_je_option_test: int = 3
     max_synth_test: float = 0.20
     max_synth_dev: float = 0.50
+    min_zweitlabel: float = 0.20
+
+    @property
+    def min_echt_test(self) -> int:
+        return self.test - int(self.max_synth_test * self.test + 1e-9)
+
+    @property
+    def min_echt_dev(self) -> int:
+        return self.dev - int(self.max_synth_dev * self.dev + 1e-9)
+
+
+@dataclass(frozen=True)
+class Kriterium:
+    """Eine Zeile der Bereitschaftsprüfung: Ist-Wert gegen Soll-Wert."""
+
+    name: str
+    ist: float | None
+    soll: str
+    erfuellt: bool
 
 
 class GoldSet:
@@ -313,7 +334,7 @@ class GoldSet:
             "kappa": kappa,
         }
 
-    def statistik(self) -> dict[str, Any]:
+    def statistik(self, regeln: SplitRegeln | None = None) -> dict[str, Any]:
         faelle = self.faelle()
         label = self.endlabel()
         ergebnis: dict[str, Any] = {
@@ -330,7 +351,96 @@ class GoldSet:
             ergebnis["zuverlaessigkeit"] = split.get(
                 "zuverlaessigkeit", ergebnis["zuverlaessigkeit"]
             )
+        else:
+            kriterien = self.bereitschaft(regeln or SplitRegeln())
+            ergebnis["bereit"] = all(k.erfuellt for k in kriterien)
+            ergebnis["bereitschaft"] = [k.__dict__ for k in kriterien]
         return ergebnis
+
+    def bereitschaft(self, regeln: SplitRegeln) -> list[Kriterium]:
+        """Prüft vor dem Versiegeln, wie weit das Set von B3 entfernt ist.
+
+        Notwendige Bedingungen; den genauen Split prüft `plane_split` beim Versiegeln.
+        """
+        if self.versiegelt:
+            raise VersiegelungsFehler("Bereitschaft nur vor dem Versiegeln")
+        faelle = self.faelle()
+        label = self.endlabel()
+        keines = self.keine_option
+        geeignet = [f for f in faelle if not f.get("nur_dev")]
+        echt = [f for f in faelle if f["quelle"] == "echt"]
+        n, n_label = len(faelle), sum(1 for f in faelle if f["id"] in label)
+        zuv = self.zuverlaessigkeit()
+
+        def nur_keines(fs: list[dict[str, Any]]) -> int:
+            nur = frozenset({keines}) if keines else None
+            return sum(1 for f in fs if nur is not None and label.get(f["id"]) == nur)
+
+        ziel = regeln.dev + regeln.test + regeln.reserve
+        echt_min = regeln.min_echt_test + regeln.min_echt_dev
+        max_synth = regeln.max_synth_dev * max(n - regeln.test, 0) + (
+            regeln.max_synth_test * regeln.test
+        )
+        anteil_zweit = zuv["faelle_mehrfach"] / n_label if n_label else 0.0
+        alpha = zuv["alpha_masi"]
+        k: list[Kriterium] = [
+            Kriterium("Fälle gesamt", n, f"≥ {ziel}", n >= ziel),
+            Kriterium("Fälle gelabelt", n_label, f"= {n}", n > 0 and n_label == n),
+            Kriterium("echte Pläne", len(echt), f"≥ {echt_min}", len(echt) >= echt_min),
+            Kriterium(
+                "echte Pläne test-geeignet",
+                sum(1 for f in geeignet if f["quelle"] == "echt"),
+                f"≥ {regeln.min_echt_test}",
+                sum(1 for f in geeignet if f["quelle"] == "echt") >= regeln.min_echt_test,
+            ),
+            Kriterium(
+                "synthetische Fälle",
+                _anzahl_synth(faelle),
+                f"≤ {int(max_synth + 1e-9)}",
+                _anzahl_synth(faelle) <= max_synth + 1e-9,
+            ),
+        ]
+        if keines:
+            k += [
+                Kriterium(
+                    f"{keines} gesamt",
+                    nur_keines(faelle),
+                    f"≥ {regeln.min_keines_gesamt}",
+                    nur_keines(faelle) >= regeln.min_keines_gesamt,
+                ),
+                Kriterium(
+                    f"{keines} test-geeignet",
+                    nur_keines(geeignet),
+                    f"≥ {regeln.min_keines_test}",
+                    nur_keines(geeignet) >= regeln.min_keines_test,
+                ),
+            ]
+        for o in self.optionen:
+            if o != keines:
+                m = sum(1 for f in geeignet if o in label.get(f["id"], frozenset()))
+                k.append(
+                    Kriterium(
+                        f"{o} test-geeignet zulässig",
+                        m,
+                        f"≥ {regeln.min_je_option_test}",
+                        m >= regeln.min_je_option_test,
+                    )
+                )
+        k += [
+            Kriterium(
+                "Anteil zweitgelabelt",
+                round(anteil_zweit, 3),
+                f"≥ {regeln.min_zweitlabel:.2f}",
+                n_label > 0 and anteil_zweit >= regeln.min_zweitlabel - 1e-9,
+            ),
+            Kriterium(
+                "Krippendorff's α (MASI)",
+                None if alpha is None else round(alpha, 3),
+                f"≥ {ALPHA_MIN}",
+                alpha is not None and alpha >= ALPHA_MIN,
+            ),
+        ]
+        return k
 
     # Split und Versiegelung ---------------------------------------------------------------
 

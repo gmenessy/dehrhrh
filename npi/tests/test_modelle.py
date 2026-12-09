@@ -163,3 +163,31 @@ async def test_pruefen_speicher(ablage: Ablage, client: Client) -> None:
     )
     assert ergebnis["_meta"]["rss_gb"] is not None and ergebnis["_meta"]["speicher_ok"]
     assert modelle.rss_gb(-5) is None
+
+
+async def test_spike_bericht(ablage: Ablage, client: Client, attrappe: Attrappe) -> None:
+    from npi import spike  # noqa: PLC0415
+
+    reg = mit_hash(ablage, HASH)
+    ziel = ablage.wurzel / "docs" / "adr" / spike.ADR_NAME
+    with pytest.raises(AufrufFehler, match="faehigkeiten"):
+        spike.schreibe_bericht(reg, "m4-16", ziel, heute="2026-12-09")
+    attrappe.modelle["gross"].systemone = False
+    await modelle.pruefe(reg, client, ablage, hardware="m4-16")
+    (reg.gguf_ordner).mkdir(parents=True, exist_ok=True)
+    (reg.gguf_ordner / "klein.gguf").write_bytes(INHALT)
+    (reg.gguf_ordner / "erz.gguf").write_bytes(b"anders")
+    offen = spike.schreibe_bericht(reg, "m4-16", ziel, heute="2026-12-09")
+    text = ziel.read_text()
+    assert "Status: Entwurf" in text and "attrappe-0" in text
+    assert f"`{HASH}` | stimmt" in text
+    # Hash aus der Datei berechnet, nie erfunden; Modelle ohne Datei und Hash bleiben offen
+    erz = modelle.Register(ablage).gguf_ordner / "erz.gguf"
+    assert f"`{hashlib.sha256(erz.read_bytes()).hexdigest()}` | berechnet" in text
+    assert any("gross" in p and "verfehlt" in p for p in offen)
+    assert any("Speicher nicht gemessen" in p for p in offen)
+    assert "## Entscheidung" in text
+    # angenommenes ADR wird nicht überschrieben
+    ziel.write_text(text.replace("Status: Entwurf", "Status: angenommen"))
+    with pytest.raises(AufrufFehler, match="kein Entwurf"):
+        spike.schreibe_bericht(reg, "m4-16", ziel, heute="2026-12-10")

@@ -36,7 +36,7 @@ known-first-party = ["npi", "eval"]
 [tool.mypy]
 python_version = "3.12"
 mypy_path = "backend:."
-packages = ["npi", "eval.these"]
+packages = ["npi", "eval.these", "werkzeuge"]
 strict = true
 warn_unreachable = true
 explicit_package_bases = true
@@ -50,7 +50,7 @@ addopts = ["--import-mode=importlib"]
 
 [tool.coverage.run]
 branch = true
-source = ["backend/npi", "eval/these"]
+source = ["backend/npi", "eval/these", "werkzeuge"]
 
 [tool.coverage.report]
 skip_empty = true

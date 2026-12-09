@@ -3,3 +3,4 @@ modelle/gguf/
 *.part
 *.ungeprueft
 .coverage
+demo-lauf/

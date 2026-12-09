@@ -107,6 +107,47 @@ def test_statistik(ablage: Ablage) -> None:
     assert st["zuverlaessigkeit"]["kappa"]["keines"] == pytest.approx(1.0)
 
 
+def test_bereitschaft_zeigt_abstand_zu_b3(ablage: Ablage) -> None:
+    g = baue_goldset(ablage, je_muster=5, synth_je_muster=2)
+    st = g.statistik()
+    assert st["bereit"] is False
+    zeilen = {z["name"]: z for z in st["bereitschaft"]}
+    assert zeilen["Fälle gesamt"]["ist"] == 28 and not zeilen["Fälle gesamt"]["erfuellt"]
+    assert zeilen["echte Pläne"]["soll"] == "≥ 68"  # 48 im test + 20 in dev
+    assert zeilen["keines gesamt"]["ist"] == 7 and not zeilen["keines gesamt"]["erfuellt"]
+    assert zeilen["koalition_last test-geeignet zulässig"]["erfuellt"]
+    assert zeilen["Krippendorff's α (MASI)"]["erfuellt"]
+    assert zeilen["Anteil zweitgelabelt"]["erfuellt"]
+
+
+def test_bereitschaft_erfuellt_fuer_kleine_regeln(ablage: Ablage) -> None:
+    g = baue_goldset(ablage, je_muster=8, synth_je_muster=2)
+    regeln = SplitRegeln(
+        dev=20, test=12, min_keines_gesamt=5, min_keines_test=3, min_je_option_test=2
+    )
+    kriterien = g.bereitschaft(regeln)
+    assert all(k.erfuellt for k in kriterien), [k for k in kriterien if not k.erfuellt]
+    # bereit heißt: Split gelingt
+    g.versiegele(regeln, seed=42)
+    assert "bereitschaft" not in g.statistik()
+    with pytest.raises(VersiegelungsFehler):
+        g.bereitschaft(regeln)
+
+
+def test_bereitschaft_ohne_label_und_zweitlabel(ablage: Ablage) -> None:
+    g = baue_goldset(ablage, je_muster=4, zweitlabel=False)
+    g.importiere([{"text": "noch ungelabelt"}], quelle="echt")
+    g.importiere(
+        [{"text": "Lehrer-Fall", "generator": "gemma-4-e4b", "generator_familie": "gemma"}],
+        quelle="synthetisch",
+    )
+    k = {x.name: x for x in g.bereitschaft(SplitRegeln())}
+    assert k["Fälle gelabelt"].ist == 16 and not k["Fälle gelabelt"].erfuellt
+    assert k["echte Pläne test-geeignet"].ist == 17  # Lehrer-Fall nur dev
+    assert not k["Anteil zweitgelabelt"].erfuellt
+    assert k["Krippendorff's α (MASI)"].ist is None
+
+
 def test_split_regeln_und_versiegelung(ablage: Ablage) -> None:
     g = baue_goldset(ablage, je_muster=8, synth_je_muster=2)
     dev, test, reserve = g.plane_split(KLEIN, seed=42)

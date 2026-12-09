@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import datetime as dt
 import json
 import os
 import sys
@@ -106,6 +107,14 @@ def cmd_modelle(a: argparse.Namespace, ablage: Ablage) -> int:
                 f"{mid}: rolle_ok={f.get('rolle_ok')} "
                 + " ".join(f"{k}={v}" for k, v in sorted(f.items()) if k.endswith(("_ok", "_ms")))
             )
+    if a.bericht:
+        from npi.spike import ADR_NAME, schreibe_bericht  # noqa: PLC0415
+
+        if not a.hardware:
+            raise AufrufFehler("--bericht braucht --hardware")
+        ziel = ablage.wurzel / "docs" / "adr" / ADR_NAME
+        offen = schreibe_bericht(register, a.hardware, ziel, heute=dt.date.today().isoformat())
+        print(f"Entwurf geschrieben: {ziel} ({len(offen)} offene Punkte)")
     return 0 if ok else int(ExitCode.ROLLE_VERFEHLT)
 
 
@@ -152,7 +161,8 @@ def cmd_gold(a: argparse.Namespace, ablage: Ablage) -> int:
         print(f"{n} Fälle zweitgelabelt")
         return 0
     if a.aktion == "statistik":
-        print(json.dumps(g.statistik(), ensure_ascii=False, indent=2, default=str))
+        st = g.statistik(SplitRegeln(dev=a.dev, test=a.test, reserve=a.reserve))
+        print(json.dumps(st, ensure_ascii=False, indent=2, default=str))
         return 0
     if a.aktion == "split":
         regeln = SplitRegeln(
@@ -336,6 +346,7 @@ def parser() -> argparse.ArgumentParser:
     pf.add_argument("id", nargs="?")
     pf.add_argument("--hardware")
     pf.add_argument("--pid", type=int, help="PID von llama-server für die Speichermessung")
+    pf.add_argument("--bericht", action="store_true", help="Entwurf docs/adr/0001-modelle-m4.md")
 
     g = sub.add_parser("gold", help="Goldsets")
     gs = g.add_subparsers(dest="aktion", required=True)
@@ -362,6 +373,9 @@ def parser() -> argparse.ArgumentParser:
     z.add_argument("--min-tage", type=int, default=7)
     st = gs.add_parser("statistik")
     st.add_argument("set")
+    st.add_argument("--dev", type=int, default=40)
+    st.add_argument("--test", type=int, default=60)
+    st.add_argument("--reserve", type=int, default=0)
     sp = gs.add_parser("split")
     sp.add_argument("set")
     sp.add_argument("--seed", type=int, required=True)

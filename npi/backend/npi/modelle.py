@@ -118,7 +118,7 @@ def schreibe_zuordnung(ablage: Ablage, rolle: str, eintrag: dict[str, Any]) -> N
 
 
 def liste(register: Register) -> list[dict[str, Any]]:
-    faehig = _lies_faehigkeiten(register.ablage)
+    faehig = lies_faehigkeiten(register.ablage)
     zeilen = []
     for m in sorted(register.modelle.values(), key=lambda m: (m.system, m.rang, m.id)):
         datei = register.gguf_ordner / m.datei
@@ -445,7 +445,7 @@ async def pruefe(
     return ergebnis, alle_ok
 
 
-def _lies_faehigkeiten(ablage: Ablage) -> dict[str, Any]:
+def lies_faehigkeiten(ablage: Ablage) -> dict[str, Any]:
     pfad = ablage.modelle / "faehigkeiten.json"
     if not pfad.exists():
         return {}

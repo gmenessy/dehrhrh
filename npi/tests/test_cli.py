@@ -116,6 +116,10 @@ def test_modelle_befehle(
     assert npi("modelle", "hole", "klein") == 2
     assert npi("modelle", "pruefen", attrappe=attrappe) == 0
     assert "klein: rolle_ok=True" in capsys.readouterr().out
+    assert npi("modelle", "pruefen", "--bericht", attrappe=attrappe) == 2  # ohne --hardware
+    assert npi("modelle", "pruefen", "--hardware", "m4-16", "--bericht", attrappe=attrappe) == 0
+    assert "Entwurf geschrieben" in capsys.readouterr().out
+    assert (umgebung.wurzel / "docs" / "adr" / "0001-modelle-m4.md").exists()
     attrappe.modelle["klein"].systemone = False
     assert npi("modelle", "pruefen", "klein", attrappe=attrappe) == 30
 
